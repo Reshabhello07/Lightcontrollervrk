@@ -84,7 +84,7 @@ class Ctl(ctx: Context) {
 }
 
 @Composable
-fun App(initialTab: Int = 0, autoStartSmartTempo: Boolean = false, autoStartAurora: Boolean = false) {
+fun App(initialTab: Int = 0, autoStartSmartTempo: Boolean = false) {
     val ctx = LocalContext.current
     val c = remember { Ctl(ctx) }
     var tab by remember { mutableStateOf(initialTab.coerceIn(0, 2)) }
@@ -128,13 +128,6 @@ fun App(initialTab: Int = 0, autoStartSmartTempo: Boolean = false, autoStartAuro
         stopAll(ctx); c.pending = mode; c.style = st
         cap.launch(ctx.getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())
     }
-    LaunchedEffect(autoStartAurora) {
-        if (autoStartAurora) {
-            c.selectedScene = "Aurora"
-            Engine.scene("aurora")
-        }
-    }
-
     LaunchedEffect(autoStartSmartTempo) {
         if (autoStartSmartTempo) {
             c.active = "m2"

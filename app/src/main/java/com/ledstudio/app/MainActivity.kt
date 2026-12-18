@@ -18,12 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 
 class MainActivity : ComponentActivity() {
-    companion object {
-        const val EXTRA_START_SMART_TEMPO = "start_smart_tempo_from_tile"
-        const val EXTRA_START_AURORA = "start_aurora_from_assistant"
-        const val EXTRA_ASSISTANT_FEATURE = "assistant_feature"
-        const val FEATURE_SHIRE_AURORA = "SHIRE_AURORA"
-    }
+    companion object { const val EXTRA_START_SMART_TEMPO = "start_smart_tempo_from_tile" }
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -48,10 +43,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 LiquidGlassTheme(background = Color(0xFF05060B), renderScale = 0.7f) {
-                    Surface(Modifier.fillMaxSize(), color = Color.Transparent, contentColor = Color.White) {
-                        val assistantFeature = intent.getStringExtra(EXTRA_ASSISTANT_FEATURE)
-                        App(autoStartSmartTempo = intent.getBooleanExtra(EXTRA_START_SMART_TEMPO, false), autoStartAurora = intent.getBooleanExtra(EXTRA_START_AURORA, false) || assistantFeature == FEATURE_SHIRE_AURORA)
-                    }
+                    Surface(Modifier.fillMaxSize(), color = Color.Transparent, contentColor = Color.White) { App(autoStartSmartTempo = intent.getBooleanExtra(EXTRA_START_SMART_TEMPO, false)) }
                 }
             }
         }

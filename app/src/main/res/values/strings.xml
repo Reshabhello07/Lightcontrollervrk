@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aurora_shortcut_short">Aurora</string>
+    <string name="aurora_shortcut_long">Turn on Shire Aurora lights</string>
+</resources>

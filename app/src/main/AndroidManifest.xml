@@ -19,6 +19,7 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <activity android:name=".AuroraActionActivity" android:exported="true" android:excludeFromRecents="true" android:theme="@style/AuroraActionTheme" />
         <service android:name=".LedService" android:exported="false" android:foregroundServiceType="mediaProjection"/>
         <service android:name=".KeepAliveService" android:exported="false" android:foregroundServiceType="connectedDevice"/>
         <service android:name=".SmartTempoTileService" android:label="Smart Tempo" android:icon="@drawable/ic_tile_tempo"

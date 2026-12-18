@@ -3,19 +3,17 @@
     <capability android:name="actions.intent.OPEN_APP_FEATURE">
         <intent
             android:targetPackage="com.ledstudio.app"
-            android:targetClass="com.ledstudio.app.MainActivity">
+            android:targetClass="com.ledstudio.app.AuroraActionActivity">
             <parameter android:name="feature" android:key="assistant_feature" />
         </intent>
         <intent
             android:targetPackage="com.ledstudio.app"
-            android:targetClass="com.ledstudio.app.MainActivity">
-            <extra android:key="assistant_feature" android:value="SHIRE_AURORA" />
-        </intent>
+            android:targetClass="com.ledstudio.app.AuroraActionActivity" />
     </capability>
     <shortcut
         android:shortcutId="SHIRE_AURORA"
-        android:shortcutShortLabel="Turn on Shire"
-        android:shortcutLongLabel="Turn on Shire Aurora lights">
+        android:shortcutShortLabel="@string/aurora_shortcut_short"
+        android:shortcutLongLabel="@string/aurora_shortcut_long">
         <capability-binding android:key="actions.intent.OPEN_APP_FEATURE">
             <parameter-binding android:key="feature" android:value="@array/aurora_feature_names" />
         </capability-binding>
