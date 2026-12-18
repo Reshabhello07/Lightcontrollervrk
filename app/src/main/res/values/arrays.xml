@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="aurora_feature_names">
+        <item>Aurora</item>
+        <item>Aurora lights</item>
+        <item>lights</item>
+        <item>the lights</item>
+        <item>Shire</item>
+    </string-array>
+</resources>
