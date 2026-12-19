@@ -87,7 +87,7 @@ object Cover {
 }
 
 object Engine {
-    private val scope = CoroutineScope(Dispatchers.Default)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
     private lateinit var app: Context
     @Volatile var speed = 1f
@@ -247,6 +247,7 @@ object Engine {
     // ---- Music from phone audio. style 0 breathing, 1 spectrum, 2 smart tempo ----
     fun music(rec: AudioRecord, fixed: Int?, sens: Float, style: Int) = run("music") {
         val buf = ShortArray(1024)
+        val e = FloatArray(3)
         var l1 = 0f; var l2 = 0f
         val pk = floatArrayOf(.02f, .02f, .02f); val lv = FloatArray(3); val env = FloatArray(3)
         var tick = 0; var ci = 0; var prev = 0f; var lastBeat = 0L; var decayK = decay
@@ -273,7 +274,7 @@ object Engine {
                     val m = l2 - l1; val h = x - l2
                     sb += l1 * l1; sm += m * m; sh += h * h
                 }
-                val e = floatArrayOf(sqrt(sb / n), sqrt(sm / n), sqrt(sh / n))
+                e[0] = sqrt(sb / n); e[1] = sqrt(sm / n); e[2] = sqrt(sh / n)
                 for (k in 0..2) {
                     pk[k] = maxOf(pk[k] * 0.997f, e[k], 0.003f)
                     lv[k] = ((e[k] / pk[k]).pow(2f) * sens).coerceIn(0f, 1f)

@@ -5,6 +5,8 @@ package com.ledstudio.app
 import android.Manifest
 import android.app.Activity
 import android.graphics.BitmapFactory
+import android.graphics.RenderEffect as AndroidRenderEffect
+import android.graphics.Shader
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -43,13 +45,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -174,7 +176,12 @@ fun App(initialTab: Int = 0, autoStartSmartTempo: Boolean = false) {
                     Header(c, onConnect = { perm.launch(perms()) })
                 }
                 Spacer(Modifier.height(12.dp))
-                Box(Modifier.weight(1f).blur(pageBlur.value.dp).graphicsLayer {
+                Box(Modifier.weight(1f).graphicsLayer {
+                    val blurRadius = pageBlur.value.dp.toPx()
+                    renderEffect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        if (blurRadius > 0f) AndroidRenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.CLAMP).asComposeRenderEffect() else null
+                    } else null
+                }.graphicsLayer {
                     alpha = pageAlpha.value
                     translationX = pageOffset.value * size.width
                     scaleX = 0.985f + (1f - pageAlpha.value) * 0.015f

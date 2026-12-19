@@ -14,7 +14,7 @@ import kotlin.math.abs
 object Extras {
     val callOn = mutableStateOf(true)
     val battOn = mutableStateOf(true)
-    private val scope = CoroutineScope(Dispatchers.Default)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var ringJob: Job? = null
     private var registered = false
 
