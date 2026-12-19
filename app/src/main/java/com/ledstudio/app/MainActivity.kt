@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
-import com.wexpa.liquidglass.LiquidGlassTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 
@@ -41,9 +40,21 @@ class MainActivity : ComponentActivity() {
         }
         Engine.init(applicationContext)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
-                LiquidGlassTheme(background = Color(0xFF05060B), renderScale = 0.7f) {
-                    Surface(Modifier.fillMaxSize(), color = Color.Transparent, contentColor = Color.White) { App(autoStartSmartTempo = intent.getBooleanExtra(EXTRA_START_SMART_TEMPO, false)) }
+            MaterialTheme(
+                colorScheme = darkColorScheme(
+                    primary = MattePalette.accent,
+                    background = MattePalette.background,
+                    surface = MattePalette.surface,
+                    onBackground = MattePalette.text,
+                    onSurface = MattePalette.text
+                )
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MattePalette.background,
+                    contentColor = Color.White
+                ) {
+                    App(autoStartSmartTempo = intent.getBooleanExtra(EXTRA_START_SMART_TEMPO, false))
                 }
             }
         }

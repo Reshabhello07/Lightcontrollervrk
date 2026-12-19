@@ -13,15 +13,15 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
-import com.wexpa.liquidglass.GlassTabBar as LiquidGlassTabBar
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -34,133 +34,120 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
-// ---------------------------------------------------------------------------------------------
-//  Liquid-glass design system (native Compose take on the OpenGlass UI look)
-//  - cards use translucent frosted tint over the shared backdrop, with a lit rim
-//    and a soft top highlight
-//  - pill controls with spring motion, glass thumb on sliders, sliding glass pill in the tab bar
-// ---------------------------------------------------------------------------------------------
+/** Flat, opaque palette shared by the app's controls and screen background. */
+object MattePalette {
+    val background = Color(0xFF08090B)
+    val surface = Color(0xFF131518)
+    val raised = Color(0xFF1B1E22)
+    val pressed = Color(0xFF252930)
+    val border = Color(0xFF30343A)
+    val track = Color(0xFF343940)
+    val text = Color(0xFFF1F2F4)
+    val secondary = Color(0xFFA6AAB2)
+    val accent = Color(0xFF9A8CFF)
+}
 
-val LocalAccent = compositionLocalOf { Color(0xFF8B7BFF) }
+val LocalAccent = compositionLocalOf { MattePalette.accent }
 
-private val RimBrush = Brush.linearGradient(listOf(
-    Color.White.copy(alpha = 0.62f), Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.04f), Color.White.copy(alpha = 0.30f)))
-
-/** Neutral capsule glass used for moving slider thumbs, matching the navigation selector. */
-internal fun DrawScope.drawLiquidGlassThumb(center: Offset, width: Float, height: Float, pressed: Boolean) {
+/** Solid slider thumb without gradients, shine, or glow. */
+internal fun DrawScope.drawMatteSliderThumb(center: Offset, width: Float, height: Float, pressed: Boolean) {
     val w = width.coerceAtMost(size.width)
     val h = height.coerceAtMost(size.height)
-    val left = center.x - w / 2f
-    val top = center.y - h / 2f
-    val shapeSize = Size(w, h)
-    val radius = CornerRadius(h / 2f, h / 2f)
-    drawRoundRect(Color.Black.copy(alpha = 0.22f), Offset(left, top + 1.5.dp.toPx()), shapeSize, radius)
-    if (pressed) {
-        drawRoundRect(Color.White.copy(alpha = 0.10f), Offset(left - 2.dp.toPx(), top - 2.dp.toPx()),
-            Size(w + 4.dp.toPx(), h + 4.dp.toPx()), CornerRadius((h + 4.dp.toPx()) / 2f))
-    }
-    drawRoundRect(
-        Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = 0.40f), Color.White.copy(alpha = 0.20f), Color(0xFFCBD2E8).copy(alpha = 0.15f)),
-            startY = top, endY = top + h
-        ),
-        Offset(left, top), shapeSize, radius
-    )
-    drawRoundRect(Color.White.copy(alpha = 0.72f), Offset(left, top), shapeSize, radius, style = Stroke(width = 1.dp.toPx()))
-    drawRoundRect(
-        Color.White.copy(alpha = 0.55f),
-        Offset(left + w * 0.20f, top + h * 0.13f),
-        Size(w * 0.44f, h * 0.10f),
-        CornerRadius(h * 0.08f, h * 0.08f)
-    )
+    val topLeft = Offset(center.x - w / 2f, center.y - h / 2f)
+    val rectSize = Size(w, h)
+    val radius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
+    drawRoundRect(if (pressed) MattePalette.accent else MattePalette.raised, topLeft, rectSize, radius)
+    drawRoundRect(MattePalette.border, topLeft, rectSize, radius, style = Stroke(width = 1.dp.toPx()))
 }
 
 @Composable
 fun Modifier.tap(onClick: () -> Unit): Modifier =
     this.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
 
-/** A lightweight glass pane: translucent tint, lit rim, and top highlight. */
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(30.dp),
+    shape: Shape = RoundedCornerShape(22.dp),
     strong: Boolean = false,
     pad: Dp = 18.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val top = if (strong) 0.14f else 0.10f
-    val bottom = if (strong) 0.06f else 0.035f
-    Box(modifier.fillMaxWidth().clip(shape).border(1.dp, RimBrush, shape)) {
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.White.copy(alpha = top), Color.White.copy(alpha = bottom)))))
+    Box(
+        modifier.fillMaxWidth().clip(shape)
+            .background(if (strong) MattePalette.raised else MattePalette.surface)
+            .border(1.dp, MattePalette.border, shape)
+    ) {
         Column(Modifier.padding(pad), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
     }
 }
+
 @Composable
 fun GlassButton(text: String, modifier: Modifier = Modifier, primary: Boolean = false, onClick: () -> Unit) {
-    val accent = LocalAccent.current
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.94f else 1f, spring(dampingRatio = 0.62f, stiffness = 420f), label = "press")
-    val glow by animateFloatAsState(
-        if (pressed) 1f else 0f,
-        spring(dampingRatio = 0.64f, stiffness = 340f),
-        label = "button-press-glow"
+    val scale by animateFloatAsState(
+        if (pressed) 0.97f else 1f,
+        spring(dampingRatio = 0.72f, stiffness = 520f),
+        label = "matte-button-press"
     )
-    val shape = RoundedCornerShape(50)
-    val fill = if (primary) Brush.verticalGradient(listOf(accent.copy(alpha = 0.66f), accent.copy(alpha = 0.24f)))
-    else Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.055f)))
+    val fill by animateColorAsState(
+        when {
+            primary && pressed -> Color(0xFF8274E8)
+            primary -> MattePalette.accent
+            pressed -> MattePalette.pressed
+            else -> MattePalette.raised
+        },
+        label = "matte-button-fill"
+    )
+    val shape = RoundedCornerShape(14.dp)
     Box(
-        modifier
+        modifier.defaultMinSize(minHeight = 48.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(shape)
             .background(fill)
-            .drawBehind {
-                if (glow > 0.001f) {
-                    val center = Offset(size.width * 0.5f, size.height * 0.46f)
-                    val radius = maxOf(size.width, size.height) * 1.12f
-                    val rim = CornerRadius(size.height / 2f, size.height / 2f)
-                    drawRoundRect(
-                        Brush.radialGradient(
-                            listOf(Color.White.copy(alpha = 0.56f * glow), accent.copy(alpha = 0.62f * glow), Color.Transparent),
-                            center = center,
-                            radius = radius
-                        ),
-                        cornerRadius = rim
-                    )
-                    drawRoundRect(
-                        Color.White.copy(alpha = 0.62f * glow),
-                        cornerRadius = rim,
-                        style = Stroke(width = 2.dp.toPx())
-                    )
-                }
-            }
-            .border(1.dp, RimBrush, shape)
+            .border(1.dp, if (primary) fill else MattePalette.border, shape)
             .clickable(interactionSource = src, indication = null, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 11.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(text, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color.White)
+        Text(text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+            color = if (primary) Color(0xFF0D0D12) else MattePalette.text)
     }
 }
+
 @Composable
 fun GlassSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
-    val accent = LocalAccent.current
-    val x by animateDpAsState(if (checked) 22.dp else 0.dp, spring(dampingRatio = 0.6f, stiffness = 420f), label = "sw")
-    val track by animateColorAsState(if (checked) accent.copy(alpha = 0.90f) else Color.White.copy(alpha = 0.20f), label = "swc")
-    Box(Modifier
-        .size(width = 54.dp, height = 32.dp)
-        .clip(CircleShape)
-        .background(track)
-        .border(1.dp, RimBrush, CircleShape)
-        .tap { onChange(!checked) }
-        .padding(3.dp)) {
-        Box(Modifier.offset(x = x).size(26.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.88f)))
+    val x by animateDpAsState(if (checked) 20.dp else 0.dp,
+        spring(dampingRatio = 0.72f, stiffness = 520f), label = "matte-switch-position")
+    val track by animateColorAsState(
+        if (checked) MattePalette.accent else MattePalette.track,
+        label = "matte-switch-track"
+    )
+    Box(
+        Modifier.size(width = 54.dp, height = 48.dp)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            Modifier.size(width = 50.dp, height = 30.dp)
+                .clip(CircleShape)
+                .background(track)
+                .border(1.dp, MattePalette.border, CircleShape)
+                .padding(3.dp)
+        ) {
+            Box(
+                Modifier.offset(x = x).size(22.dp).clip(CircleShape)
+                    .background(if (checked) Color(0xFF101114) else MattePalette.text)
+                    .align(Alignment.CenterStart)
+            )
+        }
     }
 }
 
@@ -178,53 +165,60 @@ fun GlassSlider(
     val dens = LocalDensity.current
     val changeU by rememberUpdatedState(onChange)
     val finishU by rememberUpdatedState(onFinish)
-    var wPx by remember { mutableStateOf(1f) }
+    var wPx by remember { mutableFloatStateOf(1f) }
     var drag by remember { mutableStateOf(false) }
-    val thumbDp by animateFloatAsState(if (drag) 38f else 28f, spring(dampingRatio = 0.5f, stiffness = 500f), label = "thumb")
+    val thumbDp by animateFloatAsState(if (drag) 32f else 28f,
+        spring(dampingRatio = 0.72f, stiffness = 520f), label = "matte-slider-thumb")
     val targetFraction = ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
     val sliderFraction by animateFloatAsState(
         targetFraction,
-        animationSpec = spring(dampingRatio = 0.78f, stiffness = 560f),
-        label = "glass-slider-position"
+        animationSpec = spring(dampingRatio = 0.82f, stiffness = 560f),
+        label = "matte-slider-position"
     )
     val maxThumbPx = with(dens) { 38.dp.toPx() }
+    val rainbowBrush = remember {
+        Brush.horizontalGradient(listOf(
+            Color(0xFFE05252), Color(0xFFE8A84A), Color(0xFFE4D95A),
+            Color(0xFF66B978), Color(0xFF4CA6D9), Color(0xFF8168D9), Color(0xFFE0529A)
+        ))
+    }
     fun setFromX(x: Float) {
         val usable = (wPx - maxThumbPx).coerceAtLeast(1f)
-        val f = ((x - maxThumbPx / 2f) / usable).coerceIn(0f, 1f)
-        var v = range.start + f * (range.endInclusive - range.start)
-        if (step > 0f) v = (v / step).roundToInt() * step
-        changeU(v.coerceIn(range.start, range.endInclusive))
+        val fraction = ((x - maxThumbPx / 2f) / usable).coerceIn(0f, 1f)
+        var next = range.start + fraction * (range.endInclusive - range.start)
+        if (step > 0f) next = (next / step).roundToInt() * step
+        changeU(next.coerceIn(range.start, range.endInclusive))
     }
-    Box(modifier
-        .fillMaxWidth()
-        .height(42.dp)
-        .onSizeChanged { wPx = it.width.toFloat() }
-        .pointerInput(range, step) { detectTapGestures { setFromX(it.x); finishU() } }
-        .pointerInput(range, step) {
-            detectDragGestures(
-                onDragStart = { drag = true; setFromX(it.x) },
-                onDragEnd = { drag = false; finishU() },
-                onDragCancel = { drag = false }
-            ) { change, _ -> change.consume(); setFromX(change.position.x) }
-        }
+
+    Box(
+        modifier.fillMaxWidth().height(48.dp)
+            .onSizeChanged { wPx = it.width.toFloat() }
+            .pointerInput(range, step) { detectTapGestures { setFromX(it.x); finishU() } }
+            .pointerInput(range, step) {
+                detectDragGestures(
+                    onDragStart = { drag = true; setFromX(it.x) },
+                    onDragEnd = { drag = false; finishU() },
+                    onDragCancel = { drag = false }
+                ) { change, _ -> change.consume(); setFromX(change.position.x) }
+            }
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            val r = maxThumbPx / 2f
-            val cx = r + sliderFraction * (size.width - 2f * r)
+            val thumbRadius = maxThumbPx / 2f
+            val cx = thumbRadius + sliderFraction * (size.width - 2f * thumbRadius)
             val cy = size.height / 2f
-            val th = 8.dp.toPx()
-            val corner = CornerRadius(th / 2f, th / 2f)
-            val trackTop = cy - th / 2f
+            val trackHeight = 6.dp.toPx()
+            val trackTop = cy - trackHeight / 2f
+            val trackSize = Size(size.width, trackHeight)
+            val trackCorner = CornerRadius(trackHeight / 2f, trackHeight / 2f)
+            drawRoundRect(MattePalette.track, Offset(0f, trackTop), trackSize, trackCorner)
             if (rainbow) {
-                val cols = List(7) { Color.hsv(it * 60f, 0.85f, 1f) }
-                drawRoundRect(Brush.horizontalGradient(cols, startX = 0f, endX = size.width), Offset(0f, trackTop), Size(size.width, th), corner)
+                drawRoundRect(rainbowBrush, Offset(0f, trackTop), trackSize, trackCorner)
             } else {
-                drawRoundRect(Color.White.copy(alpha = 0.16f), Offset(0f, trackTop), Size(size.width, th), corner)
-                drawRoundRect(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.55f), accent), startX = 0f, endX = cx.coerceAtLeast(1f)),
-                    Offset(0f, trackTop), Size(cx.coerceAtLeast(0f), th), corner)
+                val progressWidth = cx.coerceAtLeast(0f)
+                drawRoundRect(accent, Offset(0f, trackTop), Size(progressWidth, trackHeight), trackCorner)
             }
-            val d = thumbDp.dp.toPx()
-            drawLiquidGlassThumb(Offset(cx, cy), d, d * 0.78f, pressed = drag)
+            val thumbHeight = thumbDp.dp.toPx()
+            drawMatteSliderThumb(Offset(cx, cy), 24.dp.toPx(), thumbHeight, pressed = drag)
         }
     }
 }
@@ -236,8 +230,8 @@ fun SliderRow(
 ) {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, Modifier.weight(1f), fontSize = 15.sp, color = Color.White.copy(alpha = 0.88f))
-            Text(valueText, fontSize = 14.sp, color = Color.White.copy(alpha = 0.55f))
+            Text(label, Modifier.weight(1f), fontSize = 15.sp, color = MattePalette.text)
+            Text(valueText, fontSize = 14.sp, color = MattePalette.secondary)
         }
         GlassSlider(value, onChange, range, step = step, rainbow = rainbow, onFinish = onFinish)
     }
@@ -245,38 +239,49 @@ fun SliderRow(
 
 @Composable
 fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), fontSize = 15.sp, color = Color.White.copy(alpha = 0.9f))
+    Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), fontSize = 15.sp, color = MattePalette.text)
         GlassSwitch(checked, onChange)
     }
 }
 
 @Composable
 fun Label(t: String) =
-    Text(t.uppercase(), fontSize = 11.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.55f))
+    Text(t.uppercase(), fontSize = 11.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.SemiBold, color = MattePalette.secondary)
 
 @Composable
-fun Body(t: String, alpha: Float = 0.8f) = Text(t, fontSize = 15.sp, color = Color.White.copy(alpha = alpha))
+fun Body(t: String, alpha: Float = 0.8f) = Text(t, fontSize = 15.sp, color = MattePalette.secondary.copy(alpha = alpha.coerceAtLeast(0.82f)))
+
+private data class TabItem(val glyph: String, val title: String)
+private val tabItems = listOf(TabItem("♪", "Music"), TabItem("✦", "Scenes"), TabItem("⚙", "Settings"))
 
 @Composable
 fun GlassTabBar(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val items = listOf("♪" to "Music", "✦" to "Scenes", "⚙" to "Settings")
-    LiquidGlassTabBar(
-        itemCount = items.size,
-        selectedIndex = selected,
-        onSelected = onSelect,
-        modifier = modifier.fillMaxWidth().height(72.dp),
-        motionEnabled = true
-    ) { index, isSelected ->
-        val (glyph, name) = items[index]
-        Column(
-            Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(glyph, fontSize = 20.sp, color = if (isSelected) Color.White else Color.White.copy(alpha = 0.64f))
-            Text(name, fontSize = 11.sp, fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (isSelected) Color.White else Color.White.copy(alpha = 0.64f))
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        modifier.fillMaxWidth().height(68.dp).clip(shape)
+            .background(MattePalette.surface)
+            .border(1.dp, MattePalette.border, shape),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        tabItems.forEachIndexed { index, item ->
+            val isSelected = index == selected
+            Column(
+                Modifier.weight(1f).fillMaxHeight()
+                    .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(index) })
+                    .padding(vertical = 6.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(Modifier.width(28.dp).height(3.dp).clip(RoundedCornerShape(2.dp))
+                    .background(if (isSelected) LocalAccent.current else Color.Transparent))
+                Spacer(Modifier.height(4.dp))
+                Text(item.glyph, fontSize = 18.sp,
+                    color = if (isSelected) MattePalette.accent else MattePalette.secondary)
+                Text(item.title, fontSize = 11.sp,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (isSelected) MattePalette.text else MattePalette.secondary)
+            }
         }
     }
 }

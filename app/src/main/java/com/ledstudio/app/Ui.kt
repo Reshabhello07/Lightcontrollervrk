@@ -5,8 +5,6 @@ package com.ledstudio.app
 import android.Manifest
 import android.app.Activity
 import android.graphics.BitmapFactory
-import android.graphics.RenderEffect as AndroidRenderEffect
-import android.graphics.Shader
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -16,7 +14,6 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.core.Animatable
@@ -39,20 +36,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -67,8 +61,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private val ShireFontFamily = FontFamily(Font(R.font.clarendon_regular))
-private val SuperBouncerFontFamily = FontFamily(Font(R.font.super_bouncer))
+private val ShireFontFamily = FontFamily.SansSerif
+private val SuperBouncerFontFamily = FontFamily.SansSerif
 
 /** All UI state that the tabs share. */
 class Ctl(ctx: Context) {
@@ -95,19 +89,16 @@ fun App(initialTab: Int = 0, autoStartSmartTempo: Boolean = false) {
     var displayedTab by remember { mutableIntStateOf(tab) }
     val pageAlpha = remember { Animatable(1f) }
     val pageOffset = remember { Animatable(0f) }
-    val pageBlur = remember { Animatable(0f) }
     LaunchedEffect(tab) {
         if (previousTab != tab) {
             val direction = if (tab > previousTab) 1f else -1f
             previousTab = tab
             coroutineScope {
-                launch { pageBlur.animateTo(if (tab == 1) 0f else 7f, tween(90, easing = FastOutSlowInEasing)) }
                 pageAlpha.animateTo(0f, tween(90, easing = FastOutSlowInEasing))
             }
             displayedTab = tab
             pageOffset.snapTo(direction * 0.12f)
             pageAlpha.snapTo(0f)
-            pageBlur.snapTo(0f)
             coroutineScope {
                 launch { pageAlpha.animateTo(1f, tween(280, easing = FastOutSlowInEasing)) }
                 launch { pageOffset.animateTo(0f, tween(280, easing = FastOutSlowInEasing)) }
@@ -138,51 +129,19 @@ fun App(initialTab: Int = 0, autoStartSmartTempo: Boolean = false) {
         }
     }
 
-    val accent = Color(0xFF8B7BFF)
+    val accent = MattePalette.accent
     val mainFont = SuperBouncerFontFamily
     CompositionLocalProvider(
         LocalAccent provides accent,
         LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = mainFont)
     ) {
-        Box(Modifier.fillMaxSize()) {
-            Crossfade(targetState = displayedTab, animationSpec = tween(300), label = "tab-wallpaper") { page ->
-                val (wallpaper, scrim) = when (page) {
-                    0 -> R.drawable.led1 to 0.43f
-                    1 -> R.drawable.led2 to 0.24f
-                    else -> R.drawable.led4 to 0.54f
-                }
-                val wallpaperContext = LocalContext.current.applicationContext
-                val wallpaperBitmap by produceState<ImageBitmap?>(null, wallpaper) {
-                    value = withContext(Dispatchers.IO) {
-                        BitmapFactory.decodeResource(wallpaperContext.resources, wallpaper)?.asImageBitmap()
-                    }
-                }
-                Box(Modifier.fillMaxSize()) {
-                    wallpaperBitmap?.let { bitmap ->
-                        Image(bitmap, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                        Image(
-                            bitmap, contentDescription = null, contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize().graphicsLayer {
-                                scaleX = 1.18f
-                                scaleY = 1.18f
-                                alpha = 0.48f
-                            }.blur(28.dp)
-                        )
-                    }
-                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = scrim)))
-                }
-            }
+        Box(Modifier.fillMaxSize().background(MattePalette.background)) {
             Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().padding(horizontal = 14.dp)) {
                 CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = ShireFontFamily)) {
                     Header(c, onConnect = { perm.launch(perms()) })
                 }
                 Spacer(Modifier.height(12.dp))
                 Box(Modifier.weight(1f).graphicsLayer {
-                    val blurRadius = pageBlur.value.dp.toPx()
-                    renderEffect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        if (blurRadius > 0f) AndroidRenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.CLAMP).asComposeRenderEffect() else null
-                    } else null
-                }.graphicsLayer {
                     alpha = pageAlpha.value
                     translationX = pageOffset.value * size.width
                     scaleX = 0.985f + (1f - pageAlpha.value) * 0.015f
@@ -354,7 +313,7 @@ private fun ScenesTab(c: Ctl) {
 
 @Composable
 private fun SceneImageCard(scene: SceneChoice, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(20.dp)
     val imageContext = LocalContext.current.applicationContext
     val sceneBitmap by produceState<ImageBitmap?>(null, scene.image) {
         value = withContext(Dispatchers.IO) {
@@ -363,7 +322,7 @@ private fun SceneImageCard(scene: SceneChoice, selected: Boolean, onClick: () ->
     }
     Box(
         Modifier.fillMaxWidth().height(152.dp).clip(shape)
-            .border(1.dp, if (selected) Color.White.copy(alpha = 0.88f) else Color.White.copy(alpha = 0.26f), shape)
+            .border(1.dp, if (selected) MattePalette.accent else MattePalette.border, shape)
             .clickable(onClick = onClick)
     ) {
         if (sceneBitmap != null) {
@@ -373,17 +332,17 @@ private fun SceneImageCard(scene: SceneChoice, selected: Boolean, onClick: () ->
         }
         Box(
             Modifier.fillMaxWidth().height(72.dp).align(Alignment.BottomCenter)
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.76f))))
+                .background(Color(0xE608090B))
         )
         Text(scene.title, Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 14.dp),
             fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
         Box(
             Modifier.align(Alignment.TopEnd).padding(12.dp).size(28.dp).clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.38f)).border(1.dp, Color.White.copy(alpha = 0.82f), CircleShape),
+                .background(MattePalette.surface).border(1.dp, MattePalette.border, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Box(Modifier.size(if (selected) 16.dp else 8.dp).clip(CircleShape)
-                .background(if (selected) Color(0xFFBCAEFF) else Color.White.copy(alpha = 0.75f)))
+                .background(if (selected) MattePalette.accent else MattePalette.secondary))
         }
     }
 }
@@ -411,17 +370,17 @@ private fun VerticalGlassControl(
     val railBrush = if (hueControl) {
         Brush.verticalGradient(listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red))
     } else {
-        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.92f), Color(0xFF777985), Color(0xFF171820)))
+        null
     }
     Column(
-        modifier.clip(RoundedCornerShape(25.dp))
-            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.055f))))
-            .border(1.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(25.dp))
+        modifier.clip(RoundedCornerShape(20.dp))
+            .background(MattePalette.surface)
+            .border(1.dp, MattePalette.border, RoundedCornerShape(20.dp))
             .padding(horizontal = 6.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(label, fontSize = 8.sp, letterSpacing = 0.3.sp, fontWeight = FontWeight.SemiBold,
-            color = Color.White.copy(alpha = 0.82f), maxLines = 1)
+        Text(label, fontSize = 10.sp, letterSpacing = 0.2.sp, fontWeight = FontWeight.SemiBold,
+            color = MattePalette.secondary, maxLines = 1)
         Box(
             Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp)
                 .pointerInput(range) {
@@ -451,14 +410,19 @@ private fun VerticalGlassControl(
                 val top = 8.dp.toPx()
                 val railHeight = (size.height - top * 2).coerceAtLeast(1f)
                 val x = size.width / 2f
-                drawRoundRect(
-                    railBrush,
-                    topLeft = Offset(x - railWidth / 2f, top),
-                    size = androidx.compose.ui.geometry.Size(railWidth, railHeight),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(railWidth / 2f)
-                )
+                val railSize = androidx.compose.ui.geometry.Size(railWidth, railHeight)
+                val railCorner = androidx.compose.ui.geometry.CornerRadius(railWidth / 2f)
+                if (hueControl && railBrush != null) {
+                    drawRoundRect(railBrush, Offset(x - railWidth / 2f, top), railSize, railCorner)
+                } else {
+                    drawRoundRect(MattePalette.track, Offset(x - railWidth / 2f, top), railSize, railCorner)
+                }
                 val y = top + (1f - fraction) * railHeight
-                drawLiquidGlassThumb(
+                if (!hueControl) {
+                    drawRoundRect(MattePalette.accent, Offset(x - railWidth / 2f, y),
+                        androidx.compose.ui.geometry.Size(railWidth, (top + railHeight - y).coerceAtLeast(0f)), railCorner)
+                }
+                drawMatteSliderThumb(
                     center = Offset(x, y),
                     width = size.width - (if (dragging) 1.dp.toPx() else 3.dp.toPx()),
                     height = if (dragging) 31.dp.toPx() else 28.dp.toPx(),
@@ -466,7 +430,7 @@ private fun VerticalGlassControl(
                 )
             }
         }
-        Text(valueLabel, fontSize = 9.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = 0.84f), maxLines = 1)
+        Text(valueLabel, fontSize = 9.sp, fontWeight = FontWeight.Medium, color = MattePalette.text, maxLines = 1)
     }
 }
 
